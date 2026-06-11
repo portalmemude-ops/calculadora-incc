@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador INCC vs Seguro Obra</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 2rem 1rem 3rem;
+    }
+
+    header {
+      margin-bottom: 2rem;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+    header h1 { font-size: 1.625rem; font-weight: 700; color: #fff; text-align:center; }
+    header p  { font-size: 0.85rem; color: #64748b; margin-top: 0.375rem; text-align:center; }
+
+    .wrap { max-width: 980px; margin: 0 auto; }
+
+    /* ── top grid ── */
+    .top-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    @media (max-width: 700px) { .top-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 14px;
+      padding: 1.375rem 1.375rem 1.5rem;
+    }
+
+    .panel-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: #475569;
+      margin-bottom: 1.125rem;
+    }
+
+    .field { margin-bottom: 1.125rem; }
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      font-weight: 500;
+      margin-bottom: 0.3rem;
+    }
+
+    .input-wrap { position: relative; }
+    .pfx, .sfx {
+      position: absolute;
+      top: 50%; transform: translateY(-50%);
+      font-size: 0.8125rem; color: #64748b;
+      pointer-events: none;
+    }
+    .pfx { left: 0.75rem; }
+    .sfx { right: 0.75rem; }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      background: #0f1117;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input[type="text"]  { padding-left: 2.1rem; }
+    .has-sfx input      { padding-right: 2.25rem; }
+    input:focus         { border-color: #e72560; }
+    input::-webkit-inner-spin-button,
+    input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+    input[type="range"] { width: 100%; accent-color: #e72560; cursor: pointer; margin-top: 0.4rem; }
+    .slider-labels { display: flex; justify-content: space-between; font-size: 0.68rem; color: #475569; }
+
+    /* divider inside panel */
+    .divider {
+      height: 1px; background: #2a2d3a;
+      margin: 1.125rem 0;
+    }
+
+    .section-tag {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+    .tag-incc  { background: #1c1206; color: #f97316; border: 1px solid #78350f; }
+    .tag-seguro { background: #0c1232; color: #818cf8; border: 1px solid #3730a3; }
+
+    /* ── results column ── */
+    .results-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+    @media (max-width: 500px) { .compare-grid { grid-template-columns: 1fr; } }
+
+    .res-panel {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 14px;
+      padding: 1.25rem;
+    }
+
+    .badge-row {
+      display: flex; align-items: center; gap: 0.5rem;
+      margin-bottom: 0.875rem;
+    }
+    .badge {
+      background: #1f2937; border: 1px solid #374151;
+      border-radius: 999px; padding: 0.18rem 0.65rem;
+      font-size: 0.72rem; color: #9ca3af;
+    }
+    .badge b { color: #e2e8f0; }
+
+    .card {
+      border-radius: 9px;
+      padding: 0.875rem 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .card:last-child { margin-bottom: 0; }
+    .card-lbl { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.3rem; }
+    .card-val { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.01em; }
+    .card-sub { font-size: 0.7rem; margin-top: 0.2rem; opacity: 0.65; }
+
+    .c-gray   { background: #1e2130; border: 1px solid #2a2d3a; }
+    .c-gray   .card-lbl { color: #94a3b8; } .c-gray   .card-val { color: #e2e8f0; }
+    .c-orange { background: #1f1608; border: 1px solid #78350f; }
+    .c-orange .card-lbl { color: #f97316; } .c-orange .card-val { color: #fb923c; }
+    .c-green  { background: #071a12; border: 1px solid #14532d; }
+    .c-green  .card-lbl { color: #22c55e; } .c-green  .card-val { color: #4ade80; }
+    .c-blue   { background: #0c0f25; border: 1px solid #3730a3; }
+    .c-blue   .card-lbl { color: #818cf8; } .c-blue   .card-val { color: #a5b4fc; }
+    .c-indigo { background: #07091f; border: 1px solid #1e1b4b; }
+    .c-indigo .card-lbl { color: #6366f1; } .c-indigo .card-val { color: #818cf8; }
+
+    /* winner badge */
+    .winner-pill {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      font-size: 0.68rem; font-weight: 700;
+      padding: 0.2rem 0.6rem; border-radius: 999px;
+      margin-bottom: 0.75rem;
+    }
+    .w-incc   { background: #1f1608; color: #fb923c; border: 1px solid #78350f; }
+    .w-seguro { background: #0c1232; color: #a5b4fc; border: 1px solid #3730a3; }
+    .w-tie    { background: #1e2130; color: #94a3b8; border: 1px solid #374151; }
+
+    /* ── chart panel ── */
+    .chart-panel {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 14px;
+      padding: 1.375rem 1.5rem 1.5rem;
+      margin-top: 1.25rem;
+    }
+    .chart-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem;
+    }
+    .chart-title { font-size: 0.95rem; font-weight: 700; color: #fff; }
+    .legend { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+    .leg-item { display: flex; align-items: center; gap: 0.4rem; font-size: 0.72rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+    .leg-dot  { width: 10px; height: 10px; border-radius: 50%; }
+    .chart-wrap { position: relative; height: 260px; }
+
+    /* ── table ── */
+    .table-panel {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 14px;
+      padding: 1.375rem 1.5rem 1.5rem;
+      margin-top: 1.25rem;
+    }
+    .table-title { font-size: 0.85rem; font-weight: 700; color: #e2e8f0; margin-bottom: 1rem; }
+    .tbl-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+    th {
+      text-align: left; padding: 0.5rem 0.75rem;
+      font-size: 0.68rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: #475569; border-bottom: 1px solid #2a2d3a;
+    }
+    td { padding: 0.5rem 0.75rem; color: #cbd5e1; border-bottom: 1px solid #1e2130; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #1e2130; }
+    td.right { text-align: right; }
+    td.mono  { font-variant-numeric: tabular-nums; }
+
+    .prog-bar-wrap { display: flex; align-items: center; gap: 0.5rem; }
+    .prog-bar { flex: 1; height: 5px; background: #1e2130; border-radius: 99px; overflow: hidden; }
+    .prog-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #6366f1, #818cf8); transition: width 0.3s; }
+    .prog-pct  { font-size: 0.7rem; color: #6366f1; font-weight: 600; min-width: 2.5rem; }
+
+    /* ── botão imprimir ── */
+    .btn-print {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      background: transparent;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      padding: 0.5rem 1rem;
+      font-size: 0.8125rem; font-weight: 600;
+      color: #94a3b8;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .btn-print:hover {
+      background: #1a1d27;
+      border-color: #e72560;
+      color: #fff;
+    }
+
+    /* ── impressão ── */
+    @media print {
+      body { background: #fff !important; color: #111 !important; padding: 0; }
+      .btn-print { display: none !important; }
+      .wrap { max-width: 100%; }
+      .panel, .chart-panel, .table-panel, .rule {
+        background: #fff !important;
+        border: 1px solid #ccc !important;
+        break-inside: avoid;
+      }
+      .panel-title, .card-lbl { color: #555 !important; }
+      .card-val, header h1 { color: #111 !important; }
+      header p, .card-sub, .rule-desc { color: #555 !important; }
+      .c-gray   { background: #f5f5f5 !important; }
+      .c-orange { background: #fff8f0 !important; }
+      .c-green  { background: #f0fff6 !important; }
+      .c-blue, .c-indigo { background: #f0f0ff !important; }
+      input, input[type="range"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .top-grid { grid-template-columns: 1fr 1fr; }
+      .chart-wrap { height: 200px; }
+    }
+
+    /* ── rules ── */
+    .rules {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 1rem; margin-top: 1.25rem;
+    }
+    @media (max-width: 500px) { .rules { grid-template-columns: 1fr; } }
+    .rule {
+      background: #1a1d27; border: 1px solid #2a2d3a;
+      border-left: 3px solid #e72560;
+      border-radius: 8px; padding: 0.75rem 1rem;
+    }
+    .rule-title { font-size: 0.8rem; font-weight: 600; color: #e2e8f0; margin-bottom: 0.2rem; }
+    .rule-desc  { font-size: 0.75rem; color: #64748b; line-height: 1.5; }
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header>
+  <div class="header-top">
+    <img src="data:image/png;base64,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"
+         alt="Portal MeMude" height="42" style="display:block;" />
+    <button onclick="window.print()" class="btn-print">
+      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Imprimir
+    </button>
+  </div>
+
+  <h1>Simulador INCC vs Seguro Obra</h1>
+  <p>Compare o custo da correção INCC com os juros progressivos durante a obra</p>
+</header>
+
+<!-- ── top grid ── -->
+<div class="top-grid">
+
+  <!-- inputs -->
+  <div class="panel">
+    <div class="panel-title">Parâmetros</div>
+
+    <div class="field">
+      <label>Valor do Imóvel</label>
+      <div class="input-wrap">
+        <span class="pfx">R$</span>
+        <input type="text" id="valorImovel" value="300.000" inputmode="numeric" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Valor do Ato (Sem INCC)</label>
+      <div class="input-wrap">
+        <span class="pfx">R$</span>
+        <input type="text" id="valorAto" value="60.000" inputmode="numeric" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Meses de Obra</label>
+      <div class="input-wrap has-sfx">
+        <input type="number" id="mesesObra" value="36" min="1" max="120" step="1" />
+        <span class="sfx">m</span>
+      </div>
+      <input type="range" id="mesesSlider" min="1" max="120" step="1" value="36" />
+      <div class="slider-labels"><span>1</span><span>60</span><span>120</span></div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-tag tag-incc">⬡ INCC</div>
+
+    <div class="field">
+      <label>INCC Anual (%)</label>
+      <div class="input-wrap has-sfx">
+        <input type="number" id="inccAnual" value="6" min="0" max="100" step="0.1" />
+        <span class="sfx">%</span>
+      </div>
+      <input type="range" id="inccSlider" min="0" max="30" step="0.5" value="6" />
+      <div class="slider-labels"><span>0%</span><span>15%</span><span>30%</span></div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-tag tag-seguro">◈ Seguro Obra</div>
+
+    <div class="field">
+      <label>Parcela Base do Financiamento</label>
+      <div class="input-wrap">
+        <span class="pfx">R$</span>
+        <input type="text" id="parcelaBase" value="1.771" inputmode="numeric" />
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:0">
+      <label>TR Anual (%)</label>
+      <div class="input-wrap has-sfx">
+        <input type="number" id="trAnual" value="2" min="0" max="30" step="0.1" />
+        <span class="sfx">%</span>
+      </div>
+      <input type="range" id="trSlider" min="0" max="20" step="0.1" value="2" />
+      <div class="slider-labels"><span>0%</span><span>10%</span><span>20%</span></div>
+    </div>
+  </div>
+
+  <!-- results -->
+  <div class="results-col">
+
+    <!-- comparison summary -->
+    <div class="panel" id="compSummary">
+      <div class="panel-title">Comparativo de custo</div>
+      <div class="compare-grid">
+
+        <!-- INCC -->
+        <div>
+          <div class="section-tag tag-incc" style="margin-bottom:0.75rem;">⬡ INCC</div>
+          <div class="badge-row">
+            <span class="badge">≈ <b id="inccMensal">0,487</b>% a.m.</span>
+          </div>
+          <div class="card c-gray">
+            <div class="card-lbl">Saldo Devedor</div>
+            <div class="card-val" id="saldoDevedor">—</div>
+            <div class="card-sub">Base sujeita ao INCC</div>
+          </div>
+          <div class="card c-orange">
+            <div class="card-lbl">Resíduo INCC</div>
+            <div class="card-val" id="residuoEstimado">—</div>
+            <div class="card-sub">Acréscimo na entrega</div>
+          </div>
+          <div class="card c-green" style="margin-bottom:0">
+            <div class="card-lbl">Saldo Final</div>
+            <div class="card-val" id="saldoFinal">—</div>
+            <div class="card-sub">A financiar nas chaves</div>
+          </div>
+        </div>
+
+        <!-- Seguro Obra -->
+        <div>
+          <div class="section-tag tag-seguro" style="margin-bottom:0.75rem;">◈ Seguro Obra</div>
+          <div class="badge-row">
+            <span class="badge">TR: <b id="trMensal">0,166</b>% a.m.</span>
+          </div>
+          <div class="card c-indigo">
+            <div class="card-lbl">Parcela Início</div>
+            <div class="card-val" id="parcelaInicio">—</div>
+            <div class="card-sub">1º mês de obra</div>
+          </div>
+          <div class="card c-blue">
+            <div class="card-lbl">Parcela Entrega</div>
+            <div class="card-val" id="parcelaEntrega">—</div>
+            <div class="card-sub">Último mês de obra</div>
+          </div>
+          <div class="card c-blue" style="background:#0d1028;margin-bottom:0">
+            <div class="card-lbl">Custo Total Obra</div>
+            <div class="card-val" id="custoTotalObra">—</div>
+            <div class="card-sub" id="mediaObra">Média — /mês</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- winner -->
+      <div style="margin-top:1rem; padding-top:1rem; border-top:1px solid #2a2d3a;">
+        <div class="panel-title" style="margin-bottom:0.5rem;">Conclusão</div>
+        <div id="winnerPill" class="winner-pill w-tie">—</div>
+        <p id="winnerText" style="font-size:0.8rem;color:#94a3b8;line-height:1.5;"></p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── chart ── -->
+<div class="chart-panel">
+  <div class="chart-header">
+    <span class="chart-title">Comparativo de Custos Acumulados</span>
+    <div class="legend">
+      <div class="leg-item"><div class="leg-dot" style="background:#f97316"></div> Custo INCC</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#6366f1"></div> Custo Seguro Obra</div>
+    </div>
+  </div>
+  <div class="chart-wrap">
+    <canvas id="chart"></canvas>
+  </div>
+</div>
+
+<!-- ── table ── -->
+<div class="table-panel">
+  <div class="table-title">◈ Projeção de Parcelas Progressivas — Seguro Obra</div>
+  <div class="tbl-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Mês</th>
+          <th class="right">Parcela</th>
+          <th class="right">Evolução</th>
+          <th style="min-width:140px">Progresso</th>
+          <th class="right">Custo Acumulado</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── rules ── -->
+<div class="rules">
+  <div class="rule">
+    <div class="rule-title">Incidência do INCC</div>
+    <div class="rule-desc">O INCC não incide sobre valores já pagos na entrada — apenas sobre o saldo devedor.</div>
+  </div>
+  <div class="rule">
+    <div class="rule-title">Parcelas Progressivas (Seguro Obra)</div>
+    <div class="rule-desc">As parcelas crescem linearmente conforme o avanço da obra, corrigidas pela TR.</div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<script>
+  const fmt2 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt3 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  const fmtK = v => {
+    if (v >= 1000) return 'R$ ' + (v/1000).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}) + 'k';
+    return 'R$ ' + fmt2(v);
+  };
+
+  function parseCur(str) {
+    return parseFloat((str || '0').replace(/\./g,'').replace(',','.')) || 0;
+  }
+
+  // chart init
+  let chart;
+  function initChart() {
+    const ctx = document.getElementById('chart').getContext('2d');
+    chart = new Chart(ctx, {
+      type: 'line',
+      data: { labels: [], datasets: [
+        {
+          label: 'Custo INCC',
+          data: [],
+          borderColor: '#f97316',
+          backgroundColor: 'rgba(249,115,22,0.08)',
+          borderWidth: 2,
+          pointRadius: 0,
+          fill: true,
+          tension: 0.35,
+        },
+        {
+          label: 'Custo Seguro Obra',
+          data: [],
+          borderColor: '#6366f1',
+          backgroundColor: 'rgba(99,102,241,0.08)',
+          borderWidth: 2,
+          pointRadius: 0,
+          fill: true,
+          tension: 0.35,
+        }
+      ]},
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1e2130',
+            borderColor: '#2a2d3a',
+            borderWidth: 1,
+            titleColor: '#94a3b8',
+            bodyColor: '#e2e8f0',
+            padding: 10,
+            callbacks: {
+              label: ctx => ' ' + ctx.dataset.label + ': R$ ' + fmt2(ctx.parsed.y)
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { color: '#1e2130' },
+            ticks: { color: '#475569', font: { size: 11 }, maxTicksLimit: 10,
+              callback: (v, i, tks) => 'Mês ' + (i + 1) }
+          },
+          y: {
+            grid: { color: '#1e2130' },
+            ticks: { color: '#475569', font: { size: 11 },
+              callback: v => fmtK(v) }
+          }
+        }
+      }
+    });
+  }
+
+  function calc() {
+    const valorImovel  = parseCur(document.getElementById('valorImovel').value);
+    const valorAto     = parseCur(document.getElementById('valorAto').value);
+    const inccAnual    = parseFloat(document.getElementById('inccAnual').value) || 0;
+    const meses        = parseInt(document.getElementById('mesesObra').value)   || 1;
+    const parcelaBase  = parseCur(document.getElementById('parcelaBase').value);
+    const trAnual      = parseFloat(document.getElementById('trAnual').value)   || 0;
+
+    /* ── INCC ── */
+    const saldo      = valorImovel - valorAto;
+    const inccMes    = Math.pow(1 + inccAnual / 100, 1/12) - 1;
+    const saldoCorr  = saldo * Math.pow(1 + inccMes, meses);
+    const residuo    = saldoCorr - saldo;
+    const saldoFinal = saldo + residuo;
+
+    /* ── Seguro Obra ── */
+    const trMes = Math.pow(1 + trAnual / 100, 1/12) - 1;
+    let custoTotal = 0;
+    const parcelas = [];
+    for (let m = 1; m <= meses; m++) {
+      const p = parcelaBase * (m / meses) * Math.pow(1 + trMes, m);
+      parcelas.push(p);
+      custoTotal += p;
+    }
+    const pInicio   = parcelas[0]        || 0;
+    const pEntrega  = parcelas[meses - 1]|| 0;
+    const media     = custoTotal / meses;
+
+    /* ── DOM updates ── */
+    document.getElementById('inccMensal').textContent    = fmt3(inccMes * 100);
+    document.getElementById('saldoDevedor').textContent  = 'R$ ' + fmt2(saldo);
+    document.getElementById('residuoEstimado').textContent = 'R$ ' + fmt2(residuo);
+    document.getElementById('saldoFinal').textContent    = 'R$ ' + fmt2(saldoFinal);
+
+    document.getElementById('trMensal').textContent      = fmt3(trMes * 100);
+    document.getElementById('parcelaInicio').textContent = 'R$ ' + fmt2(pInicio);
+    document.getElementById('parcelaEntrega').textContent= 'R$ ' + fmt2(pEntrega);
+    document.getElementById('custoTotalObra').textContent= 'R$ ' + fmt2(custoTotal);
+    document.getElementById('mediaObra').textContent     = 'Média R$ ' + fmt2(media) + '/mês';
+
+    /* winner */
+    const wp = document.getElementById('winnerPill');
+    const wt = document.getElementById('winnerText');
+    const diff = Math.abs(residuo - custoTotal);
+    if (residuo < custoTotal - 1) {
+      wp.className = 'winner-pill w-incc';
+      wp.textContent = '⬡ INCC mais barato por R$ ' + fmt2(custoTotal - residuo);
+      wt.textContent = 'Neste cenário, a correção pelo INCC gera um custo menor do que os juros progressivos do Seguro Obra.';
+    } else if (custoTotal < residuo - 1) {
+      wp.className = 'winner-pill w-seguro';
+      wp.textContent = '◈ Seguro Obra mais barato por R$ ' + fmt2(residuo - custoTotal);
+      wt.textContent = 'Neste cenário, optar pelo Seguro Obra reduz o custo financeiro durante a obra.';
+    } else {
+      wp.className = 'winner-pill w-tie';
+      wp.textContent = '≈ Empate — diferença de R$ ' + fmt2(diff);
+      wt.textContent = 'Os custos são praticamente equivalentes nos parâmetros informados.';
+    }
+
+    /* ── chart ── */
+    const labels = [];
+    const inccData = [];
+    const segData  = [];
+    let cumSeg = 0;
+    for (let m = 1; m <= meses; m++) {
+      labels.push('Mês ' + m);
+      inccData.push(saldo * (Math.pow(1 + inccMes, m) - 1));
+      cumSeg += parcelas[m - 1];
+      segData.push(cumSeg);
+    }
+    chart.data.labels           = labels;
+    chart.data.datasets[0].data = inccData;
+    chart.data.datasets[1].data = segData;
+    chart.update('none');
+
+    /* ── table ── */
+    const step = Math.max(1, Math.floor(meses / 20));
+    let rows = '';
+    let cumAcc = 0;
+    for (let m = 1; m <= meses; m++) {
+      cumAcc += parcelas[m-1];
+      if (m % step !== 0 && m !== 1 && m !== meses) continue;
+      const pct = Math.round((m / meses) * 100);
+      rows += `<tr>
+        <td>Mês ${m}</td>
+        <td class="right mono">R$ ${fmt2(parcelas[m-1])}</td>
+        <td class="right" style="color:#818cf8;font-weight:600">↗ ${pct}%</td>
+        <td>
+          <div class="prog-bar-wrap">
+            <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
+            <span class="prog-pct">${pct}%</span>
+          </div>
+        </td>
+        <td class="right mono">R$ ${fmt2(cumAcc)}</td>
+      </tr>`;
+    }
+    document.getElementById('tableBody').innerHTML = rows;
+  }
+
+  /* currency mask */
+  function maskCur(id) {
+    document.getElementById(id).addEventListener('input', e => {
+      let raw = e.target.value.replace(/\D/g,'');
+      if (!raw) { e.target.value = ''; calc(); return; }
+      e.target.value = parseInt(raw,10).toLocaleString('pt-BR');
+      calc();
+    });
+  }
+  maskCur('valorImovel');
+  maskCur('valorAto');
+  maskCur('parcelaBase');
+
+  /* slider sync */
+  function syncSlider(inputId, sliderId) {
+    const inp = document.getElementById(inputId);
+    const sl  = document.getElementById(sliderId);
+    inp.addEventListener('input', () => { sl.value = inp.value; calc(); });
+    sl.addEventListener('input',  () => { inp.value = sl.value; calc(); });
+  }
+  syncSlider('inccAnual',  'inccSlider');
+  syncSlider('mesesObra',  'mesesSlider');
+  syncSlider('trAnual',    'trSlider');
+
+  initChart();
+  calc();
+</script>
+</body>
+</html>

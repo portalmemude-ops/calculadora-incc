@@ -1,0 +1,25 @@
+services:
+  simulador-incc:
+    image: ghcr.io/portalmemude-ops/calculadora-incc:latest
+    container_name: simulador-incc
+    restart: unless-stopped
+    pull_policy: always
+    networks:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      # ── HTTPS ──
+      - "traefik.http.routers.simulador-incc.rule=Host(`incc.memudecore.com.br`)"
+      - "traefik.http.routers.simulador-incc.entrypoints=websecure"
+      - "traefik.http.routers.simulador-incc.tls=true"
+      - "traefik.http.routers.simulador-incc.tls.certresolver=letsencrypt"
+      - "traefik.http.services.simulador-incc.loadbalancer.server.port=80"
+      # ── HTTP -> HTTPS ──
+      - "traefik.http.routers.simulador-incc-http.rule=Host(`incc.memudecore.com.br`)"
+      - "traefik.http.routers.simulador-incc-http.entrypoints=web"
+      - "traefik.http.routers.simulador-incc-http.middlewares=simulador-incc-redirect"
+      - "traefik.http.middlewares.simulador-incc-redirect.redirectscheme.scheme=https"
+
+networks:
+  traefik:
+    external: true
